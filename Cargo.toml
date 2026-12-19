@@ -7,9 +7,5 @@ edition = "2024"
 rand = "0.10.2"
 
 [[bin]]
-name = "NeuralNetworksRust"
-path = "src/main.rs"
-
-[[bin]]
 name = "mnist"
 path = "mnist.rs"

@@ -6,7 +6,7 @@ A lightweight, pure-Rust deep learning framework featuring a dynamic reverse-mod
 
 ## 🌟 Highlights
 
-- **Dynamic Autograd Engine**: Reverse-mode automatic differentiation building a tape-free, reference-counted computational graph on the fly.
+- **Dynamic Autograd Engine**: Reverse-mode automatic differentiation building a tape-free, reference-counted computational graph on the fly, with a panic-safe, nestable `no_grad` mode for inference.
 - **Multidimensional Tensor Runtime**: Tensors supporting arbitrary dimensions, strides, matrix multiplications with batched broadcasting, and Kaiming/Xavier initializations.
 - **Modular PyTorch-style API**: Hierarchical `Module` trait with sub-module nesting, `Sequential` container, recursive parameter tracking, state dictionaries, and gradient management.
 - **Loss Functions**: Analytical loss functions including `MSELoss`, `NLLLoss`, and `CrossEntropyLoss` (composed seamlessly via `Softmax` + `NLLLoss`).
@@ -128,6 +128,15 @@ let input = Tensor::random(vec![4, 28, 28]);
 let logits = model.forward(&input);
 
 assert_eq!(logits.shape(), vec![4, 10]);
+```
+
+For inference or evaluation without building an autograd graph:
+
+```rust
+use NeuralNetworksRust::no_grad;
+
+let logits = no_grad(|| model.forward(&input));
+assert!(!logits.requires_grad());
 ```
 
 ### 3. Training Step: Loss & Optimization

@@ -49,6 +49,14 @@ impl Tensor {
 ## 2. Autograd & State Accessors
 
 ```rust
+// Returns whether autograd graph recording is enabled on the current thread.
+pub fn is_grad_enabled() -> bool;
+
+// Runs `f` with autograd graph recording disabled on the current thread (panic-safe, nestable).
+pub fn no_grad<F, R>(f: F) -> R
+where
+    F: FnOnce() -> R;
+
 impl Tensor {
     // Check if tensor accumulates gradients
     pub fn requires_grad(&self) -> bool;

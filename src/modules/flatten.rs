@@ -1,5 +1,5 @@
 use super::Module;
-use crate::tensor::Tensor;
+use crate::tensor::{Tensor, is_grad_enabled};
 
 pub struct Flatten {
     startdim : usize,
@@ -28,13 +28,15 @@ impl Module for Flatten {
         newshape.push(flat);
         newshape.extend_from_slice(&shape[end+1..]);
         let mut output = Tensor::new(input.data(), newshape);
-        let in_clone = input.clone();
-        output.set_autograd(
-            vec![input.clone()],
-            Box::new(move |grad| {
-                in_clone.add_grad(grad);
-            }),
-        );
+        if is_grad_enabled() && input.requires_grad() {
+            let in_clone = input.clone();
+            output.set_autograd(
+                vec![input.clone()],
+                Box::new(move |grad| {
+                    in_clone.add_grad(grad);
+                }),
+            );
+        }
         output
     }
 }

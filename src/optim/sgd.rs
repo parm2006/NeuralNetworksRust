@@ -22,13 +22,11 @@ impl Optimizer for SGD {
     /// Performs a single optimization step, updating all parameters with gradients.
     fn step(&mut self) {
         for p in &self.params {
-            if let Some(grad) = p.grad() {
-                let mut data = p.data();
+            p.update_with_grad(|data, grad| {
                 for (w, &g) in data.iter_mut().zip(grad.iter()) {
                     *w -= self.lr * g;
                 }
-                p.set_data(data);
-            }
+            });
         }
     }
 

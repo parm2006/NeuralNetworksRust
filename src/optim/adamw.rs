@@ -66,11 +66,9 @@ impl Optimizer for AdamW {
         let bias_correction2 = 1.0 - self.beta2.powi(t);
 
         for (i, p) in self.params.iter().enumerate() {
-            if let Some(grad) = p.grad() {
-                let mut data = p.data();
-                let m = &mut self.m[i];
-                let v = &mut self.v[i];
-
+            let m = &mut self.m[i];
+            let v = &mut self.v[i];
+            p.update_with_grad(|data, grad| {
                 for j in 0..data.len() {
                     let g = grad[j];
 
@@ -88,8 +86,7 @@ impl Optimizer for AdamW {
                     // Gradient step
                     data[j] -= self.lr * m_hat / (v_hat.sqrt() + self.eps);
                 }
-                p.set_data(data);
-            }
+            });
         }
     }
 

@@ -1,5 +1,6 @@
 use NeuralNetworksRust::{
     AdamW, CrossEntropyLoss, Flatten, Linear, Loss, Module, Optimizer, Relu, Sequential, Tensor,
+    no_grad,
 };
 use std::env;
 use std::fs;
@@ -54,6 +55,9 @@ fn train_and_save_model(model_path: &str) -> Sequential {
     );
     let train_start = std::time::Instant::now();
 
+    let train_x_data = train_x.data();
+    let train_y_data = train_y.data();
+
     for epoch in 1..=5 {
         let epoch_start = std::time::Instant::now();
         let mut total_loss = 0.0;
@@ -62,10 +66,10 @@ fn train_and_save_model(model_path: &str) -> Sequential {
             let end = start + batch_size;
 
             let bx = Tensor::new(
-                train_x.data()[start * 784..end * 784].to_vec(),
+                train_x_data[start * 784..end * 784].to_vec(),
                 vec![batch_size, 28, 28],
             );
-            let by = Tensor::new(train_y.data()[start..end].to_vec(), vec![batch_size]);
+            let by = Tensor::new(train_y_data[start..end].to_vec(), vec![batch_size]);
 
             optimizer.zero_grad();
             let logits = model.forward(&bx);
@@ -146,7 +150,7 @@ fn run_single_inference(index: usize, model_path: &str) {
     let sample_tensor = Tensor::new(sample_data.clone(), vec![1, 28, 28]);
 
     // Forward pass through Rust network
-    let logits = model.forward(&sample_tensor);
+    let logits = no_grad(|| model.forward(&sample_tensor));
     let raw_scores = logits.data();
 
     // Softmax probabilities
@@ -214,18 +218,24 @@ fn main() {
     let mut total_test_loss = 0.0;
     let mut correct = 0;
 
+    let test_x_data = test_x.data();
+    let test_y_data = test_y.data();
+
     for eb in 0..eval_batches {
         let start = eb * eval_batch;
         let end = start + eval_batch;
 
         let bx = Tensor::new(
-            test_x.data()[start * 784..end * 784].to_vec(),
+            test_x_data[start * 784..end * 784].to_vec(),
             vec![eval_batch, 28, 28],
         );
-        let by = Tensor::new(test_y.data()[start..end].to_vec(), vec![eval_batch]);
+        let by = Tensor::new(test_y_data[start..end].to_vec(), vec![eval_batch]);
 
-        let logits = model.forward(&bx);
-        let loss = criterion.forward(&logits, &by);
+        let (logits, loss) = no_grad(|| {
+            let logits = model.forward(&bx);
+            let loss = criterion.forward(&logits, &by);
+            (logits, loss)
+        });
         total_test_loss += loss.item();
 
         let preds = logits.data();
